@@ -1,0 +1,174 @@
+{{#> _wrappers/user-wrapper}}
+
+<main>
+  <section class="hero">
+    <div class="hero-slider">
+      <div class="slide">
+        <img src="/images/banner-1.jpg" alt="Slide 1">
+        <div class="slide-content">
+          <h1>Xây dựng thế giới vui nhộn với LEGO®</h1>
+          <p>Khám phá các bộ đồ chơi sáng tạo, vui nhộn cho mọi lứa tuổi.</p>
+        </div>
+      </div>
+      <div class="slide">
+        <img src="/images/banner-2.webp" alt="Slide 2">
+        <div class="slide-content">
+          <h1>Sáng tạo không giới hạn</h1>
+          <p>Thỏa sức xây dựng mô hình theo trí tưởng tượng của bạn.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+  {{#each categoryBlocks}}
+  <section class="section products-preview">
+    <div class="container section-header">
+      <div>
+        <p class="eyebrow">Tiêu Điểm</p>
+        <h2>{{this.categoryName}}</h2>
+      </div>
+      <a class="link-arrow" href="/products?category={{this._id}}">Xem danh mục <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="container product-grid">
+      {{#each this.products}}
+      <article class="product-card">
+        <div class="card-media">
+          <img src="{{this.images.[0]}}" alt="RX-93 Nu Gundam Ver.Ka">
+
+        </div>
+        <div class="card-body">
+          <p class="tag">{{this.brandName}}</p>
+          <a href="/products/{{this._id}}">{{this.name}}</a>
+          <div class="card-footer">
+            <span class="price">{{formatCurrency this.price}}</span>
+            <button data-id="{{this._id}}" class="btn btn-primary" data-add="falcon">
+              <i class="bi bi-bag-plus"></i>
+              
+            </button>
+          </div>
+        </div>
+      </article>
+      {{/each}}
+
+    </div>
+  </section>
+  {{/each}}
+</main>
+
+
+
+<script>
+  const heroSlider = document.querySelector('.hero-slider');
+  const slides = document.querySelectorAll('.slide');
+  let currentSlide = 0;
+  let slideInterval;
+  const totalSlides = slides.length;
+  heroSlider.style.transform = `translateX(0px)`;
+
+  function goToSlide(index) {
+    const slideWidth = window.innerWidth;
+    const translateValue = -index * slideWidth;
+
+    heroSlider.style.transform = `translateX(${translateValue}px)`;
+    currentSlide = index;
+  }
+
+  function nextSlide() {
+    let nextIndex = currentSlide + 1;
+
+    if (nextIndex >= totalSlides) {
+      nextIndex = 0;
+      heroSlider.style.transition = 'none';
+      heroSlider.style.transform = `translateX(${totalSlides * window.innerWidth}px)`;
+
+      void heroSlider.offsetWidth;
+      heroSlider.style.transition = 'transform 1s ease-in-out';
+      goToSlide(0);
+    } else {
+      goToSlide(nextIndex);
+    }
+  }
+
+  function prevSlide() {
+    let prevIndex = currentSlide - 1;
+
+    if (prevIndex < 0) {
+      goToSlide(totalSlides - 1);
+    } else {
+      goToSlide(prevIndex);
+    }
+  }
+
+  function startAutoSlide() {
+    slideInterval = setInterval(nextSlide, 5000);
+  }
+
+  function stopAutoSlide() {
+    clearInterval(slideInterval);
+  }
+
+  function handleResize() {
+    goToSlide(currentSlide);
+  }
+
+  function initSlider() {
+    startAutoSlide();
+
+    heroSlider.parentElement.addEventListener('mouseenter', stopAutoSlide);
+    heroSlider.parentElement.addEventListener('mouseleave', startAutoSlide);
+
+    heroSlider.parentElement.addEventListener('touchstart', stopAutoSlide);
+    heroSlider.parentElement.addEventListener('touchend', () => {
+
+      setTimeout(startAutoSlide, 3000);
+    });
+
+    window.addEventListener('resize', handleResize);
+
+  }
+
+
+  document.addEventListener('DOMContentLoaded', initSlider);
+
+</script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const addToCartButtons = document.querySelectorAll('button[data-add="falcon"]');
+
+    addToCartButtons.forEach(button => {
+      button.addEventListener('click', async () => {
+        const productId = button.getAttribute('data-id');
+        showLoading("Đang thêm vào giỏ hàng...");
+        try {
+          const response = await fetch('/api/cart/add', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ productId, quantity: 1 }),
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            showToast(result.message || "Đã thêm sản phẩm vào giỏ hàng.", "success");
+            const event = new CustomEvent("cart:update", { detail: { quantity: result.data.cartQuantity || 0 } });
+            document.dispatchEvent(event);
+          } else {
+            showToast(result.message || "Thêm vào giỏ hàng thất bại.", "error");
+          }
+        } catch (error) {
+          console.error('Lỗi khi thêm sản phẩm vào giỏ hàng:', error);
+          showToast("Lỗi khi thêm sản phẩm vào giỏ hàng.", "error");
+        } finally {
+          hideLoading();
+        }
+      });
+    });
+  });
+</script>
+
+{{/ _wrappers/user-wrapper}}
